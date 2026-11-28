@@ -315,7 +315,7 @@ Deno.test("only listed dashboard users can read; nobody else can write", async (
   }
 });
 
-Deno.test("pricing file loads and has a base row for every model", async () => {
+Deno.test("seeded pricing has base rows and no long-context surcharge for Codex", async () => {
   const db = new PGlite();
   await db.exec(SUPABASE_STANDINS);
   await db.exec(MIGRATION);
@@ -328,5 +328,12 @@ Deno.test("pricing file loads and has a base row for every model", async () => {
      ))::int as missing, count(*)::int as rows from public.model_pricing p`,
   );
   assertEquals(r.rows[0].missing, 0);
-  assertEquals(r.rows[0].rows, 41);
+  assertEquals(r.rows[0].rows, 31);
+
+  await ingest(db, [], [
+    usage({ id: "astra", model: "gpt-6.2-astra", input_tokens: 273000, cached_input_tokens: 1000 }),
+    usage({ id: "sol", model: "gpt-6.2-sol", input_tokens: 273000, cached_input_tokens: 1000 }),
+  ]);
+  assertAlmostEquals((await cost(db, "astra"))!, 2.1884, 1e-12);
+  assertAlmostEquals((await cost(db, "sol"))!, 0.5471, 1e-12);
 });

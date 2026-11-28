@@ -17,7 +17,8 @@
 --
 -- Size tiers (min_prompt_tokens = all input tokens, cached or not):
 --   Claude Haiku 5.5: prompts over 100,000 tokens.
---   OpenAI: prompts over 272K ("Long context: >272K input tokens").
+--   Codex usage signed in with ChatGPT: base rates at every prompt size.
+--   https://help.openai.com/en/articles/20001415-chatgpt-rate-card-enterprise-token-based-pricing#long-context-pricing-in-codex
 -- Cache writes: short = Claude 5m / OpenAI 30m, long = Claude 1h / OpenAI 12h.
 -- Codex does not say which cache duration it writes; its cache writes are
 -- priced at the short rate.
@@ -42,25 +43,15 @@ values
   ('claude-haiku-5-5',  null,        100001, 0.50,  0.05,  0.625,  1.00,   2.50),
 
   ('gpt-6.2-astra',     null,        0,      8.00,  0.40, 10.00,  20.00,  40.00),
-  ('gpt-6.2-astra',     null,        272001, 16.00, 0.80, 20.00,  40.00,  60.00),
   ('gpt-6.2-sol',       null,        0,      2.00,  0.10,  2.50,   5.00,  10.00),
-  ('gpt-6.2-sol',       null,        272001, 4.00,  0.20,  5.00,  10.00,  15.00),
   ('gpt-6.1-sol',       null,        0,      2.00,  0.10,  2.50,   5.00,  10.00),
-  ('gpt-6.1-sol',       null,        272001, 4.00,  0.20,  5.00,  10.00,  15.00),
   ('gpt-6-astra',       null,        0,     10.00,  1.00, 12.50,  25.00,  50.00),
-  ('gpt-6-astra',       null,        272001, 20.00, 2.00, 25.00,  50.00,  75.00),
   ('gpt-6.1-terra',     null,        0,      1.00,  0.05,  1.25,   2.50,   5.00),
-  ('gpt-6.1-terra',     null,        272001, 2.00,  0.10,  2.50,   5.00,   7.50),
   ('gpt-6-sol',         null,        0,      2.00,  0.20,  2.50,   5.00,  10.00),
-  ('gpt-6-sol',         null,        272001, 4.00,  0.40,  5.00,  10.00,  15.00),
   ('gpt-6-luna',        null,        0,      0.10,  0.01,  0.125,  0.25,   0.50),
-  ('gpt-6-luna',        null,        272001, 0.20,  0.02,  0.25,   0.50,   0.75),
   ('gpt-5.6-sol',       null,        0,      4.00,  0.40,  5.00,  10.00,  20.00),
-  ('gpt-5.6-sol',       null,        272001, 8.00,  0.80, 10.00,  20.00,  30.00),
   ('gpt-5.6-terra',     null,        0,      2.00,  0.20,  2.50,   5.00,  12.00),
-  ('gpt-5.6-terra',     null,        272001, 4.00,  0.40,  5.00,  10.00,  18.00),
   ('gpt-5.6-luna',      null,        0,      0.20,  0.02,  0.25,   0.50,   1.20),
-  ('gpt-5.6-luna',      null,        272001, 0.40,  0.04,  0.50,   1.00,   1.80),
   ('codex-auto-review', null,        0,      0.00,  0.00,  0.00,   0.00,   0.00),
 
   ('gemini-4-hydrogen',        null,        0, 1.50, 0.075, 0.00, null,  7.50),
