@@ -49,11 +49,15 @@ async function setup(): Promise<PGlite> {
   await db.exec(SUPABASE_STANDINS);
   await db.exec(MIGRATION);
   await db.exec(`
-    insert into public.model_pricing values
-      ('gpt-6.1-sol', '2026-01-01', 0,      2.00, 0.10, 2.50, 5.00, 10.00),
-      ('gpt-6.1-sol', '2026-01-01', 272001, 4.00, 0.20, 5.00, 10.00, 15.00),
-      ('claude-haiku-5-5', '2026-01-01', 0, 0.10, 0.01, 0.125, 0.20, 0.50),
-      ('claude-haiku-5-5', '2026-01-01', 100001, 0.50, 0.05, 0.625, 1.00, 2.50);
+    insert into public.model_pricing
+      (model, tool, min_prompt_tokens, input_rate, cached_input_rate, cache_write_short_rate, cache_write_long_rate, output_rate)
+    values
+      ('gpt-6.1-sol', null, 0,      2.00, 0.10, 2.50, 5.00, 10.00),
+      ('gpt-6.1-sol', null, 272001, 4.00, 0.20, 5.00, 10.00, 15.00),
+      ('claude-haiku-5-5', null, 0, 0.10, 0.01, 0.125, 0.20, 0.50),
+      ('claude-haiku-5-5', null, 100001, 0.50, 0.05, 0.625, 1.00, 2.50),
+      ('gpt-oss-120b', 'antigravity', 0, 0.09, 0.09, 0.00, null, 0.36),
+      ('gpt-oss-120b', null,          0, 0.06, 0.06, 0.00, null, 0.15);
     insert into public.dashboard_users values ('${OWNER}');
   `);
   return db;
@@ -84,12 +88,13 @@ Deno.test("ingest is idempotent", async () => {
   assertEquals([Number(again.records_inserted), Number(again.usage_inserted)], [0, 0]);
 });
 
-Deno.test("cost uses rates in effect, size tier, and reported cost first", async () => {
+Deno.test("cost uses the tool's rates, size tier, and reported cost first", async () => {
   const db = await setup();
   await ingest(db, [], [
     usage({ id: "small" }),
     usage({ id: "large", input_tokens: 100000, cached_input_tokens: 200000 }),
-    usage({ id: "before-prices", occurred_at: "2025-12-31T00:00:00Z" }),
+    usage({ id: "oss-agy", tool: "antigravity", model: "gpt-oss-120b", cached_input_tokens: 0 }),
+    usage({ id: "oss-other", model: "gpt-oss-120b", cached_input_tokens: 0 }),
     usage({ id: "unknown-model", model: "unpriced-model" }),
     usage({ id: "reported", tool: "claude_code", model: "claude-opus-5-5", reported_cost_usd: 0.42 }),
     usage({
@@ -108,7 +113,10 @@ Deno.test("cost uses rates in effect, size tier, and reported cost first", async
   assertAlmostEquals((await cost(db, "small"))!, 0.0032, 1e-12);
   // prompt 300000 > 272000: 100000*4 + 200000*0.20 + 100*15
   assertAlmostEquals((await cost(db, "large"))!, 0.4415, 1e-12);
-  assertEquals(await cost(db, "before-prices"), null);
+  // tool-specific row wins: 1000*0.09 + 100*0.36 = 126 per million
+  assertAlmostEquals((await cost(db, "oss-agy"))!, 0.000126, 1e-12);
+  // any-tool row: 1000*0.06 + 100*0.15 = 75 per million
+  assertAlmostEquals((await cost(db, "oss-other"))!, 0.000075, 1e-12);
   assertEquals(await cost(db, "unknown-model"), null);
   assertAlmostEquals((await cost(db, "reported"))!, 0.42, 1e-12);
   // 10*0.10 + 1000*0.01 + 100*0.125 + 200*0.20 + 50*0.50 = 88.5 per million
@@ -316,7 +324,7 @@ Deno.test("pricing file loads and has a base row for every model", async () => {
   await db.exec(pricing); // re-running updates in place
   const r = await db.query<{ missing: number; rows: number }>(
     `select count(*) filter (where not exists (
-       select 1 from public.model_pricing b where b.model = p.model and b.effective_from = p.effective_from and b.min_prompt_tokens = 0
+       select 1 from public.model_pricing b where b.model = p.model and b.tool is not distinct from p.tool and b.min_prompt_tokens = 0
      ))::int as missing, count(*)::int as rows from public.model_pricing p`,
   );
   assertEquals(r.rows[0].missing, 0);

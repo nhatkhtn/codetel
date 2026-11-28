@@ -100,7 +100,7 @@ Deno.test("backfill collects deduplicated rows before the cutoff", async () => {
       [agy1.tool, agy1.model, agy1.effort, agy1.session_id, agy1.input_tokens, agy1.cached_input_tokens, agy1.cache_write_tokens, agy1.output_tokens],
       ["antigravity", "gemini-4-hydrogen", "high", "agy-sess-1", 500, 1000, 0, 80],
     );
-    assertEquals([agyOss.model, agyOss.effort], ["gpt-oss-120b-medium", null]);
+    assertEquals([agyOss.model, agyOss.effort], ["gpt-oss-120b", "medium"]);
     assertEquals(codex2.model, "gpt-6-astra");
     for (const r of rows) assertEquals(backfillError(r), null, r.id);
 

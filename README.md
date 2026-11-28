@@ -93,9 +93,10 @@ The cron job reads the upload secret from Vault. Set it once:
 `select vault.create_secret('<UPLOAD_SECRET>', 'codetel_upload_secret');`
 
 **`model_pricing`** and the **`usage_with_cost`** view: cost is computed at
-query time. Reported cost wins; otherwise the rate set in effect at the
-request time applies, choosing the size tier from the prompt size (all input
-tokens). A model with no price keeps its tokens and has a NULL cost; the
+query time. Reported cost wins; otherwise the model's rate set applies,
+choosing the size tier from the prompt size (all input tokens). A rate set for
+the request's tool wins over one for any tool (`tool` NULL); prices apply to
+all history. A model with no price keeps its tokens and has a NULL cost; the
 dashboard leaves it out of sums and says pricing is incomplete.
 
 ## How usage is counted
@@ -133,11 +134,12 @@ machine-side hook (installed by `bootstrap-secrets`) posts OTLP/HTTP JSON to
 
 The row ID is `agy:<conversation.id>:<step.index>`. The backfill builds the
 same ID from the transcripts under `~/.gemini/antigravity-cli/brain`, so a step
-reported by both is stored once. For `gemini-*` models, the reasoning effort
-suffix (`gemini-4-hydrogen-high`) is split into `usage_events.effort` at
-ingest/backfill so `usage_events.model` holds the base model. A `-tiered`
-infix (`gemini-4-hydrogen-tiered-high`) is dropped too: it appears to mark
-account-tier routing of the same model, and no separate price is published.
+reported by both is stored once. The reasoning effort suffix
+(`gemini-4-hydrogen-high`, `gpt-oss-120b-medium`) is split into
+`usage_events.effort` at ingest/backfill so `usage_events.model` holds the base
+model. A Gemini `-tiered` infix (`gemini-4-hydrogen-tiered-high`) is dropped
+too: it appears to mark account-tier routing of the same model, and no separate
+price is published.
 
 ## Machine setup
 

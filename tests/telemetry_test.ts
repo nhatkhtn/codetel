@@ -272,7 +272,7 @@ Deno.test("antigravity: api_request and user_prompt logs become usage and prompt
     }],
   });
   assertEquals(models.usage.map((r) => [r.model, r.effort]), [
-    ["gpt-oss-120b-medium", null],
+    ["gpt-oss-120b", "medium"],
     ["gemini-4-hydrogen", "xhigh"],
     ["gemini-4-hydrogen", null],
     ["gemini-4-neon", null],

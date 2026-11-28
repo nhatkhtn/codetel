@@ -293,14 +293,16 @@ function antigravityStepId(session: string, a: Attrs): string | null {
   return `agy:${session}:${step}`;
 }
 
-// Antigravity names a Gemini model as <base>[-tiered][-<effort>]. "-tiered"
-// marks the account-tier routing of the same model at the same price, so both
-// suffixes are dropped from the model name; the effort goes to its own column.
-const ANTIGRAVITY_MODEL_RE = /^(gemini-.*?)(?:-tiered)?(?:-(low|medium|high|xhigh))?$/;
+// Antigravity names a model <base>[-tiered][-<effort>]
+// (gemini-4-hydrogen-tiered-high, gpt-oss-120b-medium). The effort goes to its
+// own column. "-tiered" marks the account-tier routing of the same Gemini model
+// at the same price, so it is dropped.
+const ANTIGRAVITY_EFFORT_RE = /^(.+?)-(low|medium|high|xhigh)$/;
 
 function splitAntigravityEffort(rawModel: string): { model: string; effort: string | null } {
-  const m = ANTIGRAVITY_MODEL_RE.exec(rawModel);
-  return m ? { model: m[1], effort: m[2] ?? null } : { model: rawModel, effort: null };
+  const m = ANTIGRAVITY_EFFORT_RE.exec(rawModel);
+  const base = m ? m[1] : rawModel;
+  return { model: base.replace(/^(gemini-.+)-tiered$/, "$1"), effort: m ? m[2] : null };
 }
 
 function antigravityUsage(a: Attrs): UsageEvent | null {

@@ -199,12 +199,13 @@ export function antigravitySessionId(file) {
 }
 
 // Same split as the ingest function: <base>[-tiered][-<effort>] -> base model
-// plus effort ("-tiered" is account-tier routing of the same model).
-const ANTIGRAVITY_MODEL_RE = /^(gemini-.*?)(?:-tiered)?(?:-(low|medium|high|xhigh))?$/;
+// plus effort ("-tiered" is account-tier routing of the same Gemini model).
+const ANTIGRAVITY_EFFORT_RE = /^(.+?)-(low|medium|high|xhigh)$/;
 
 function splitAntigravityEffort(rawModel) {
-  const m = ANTIGRAVITY_MODEL_RE.exec(rawModel);
-  return m ? { model: m[1], effort: m[2] ?? null } : { model: rawModel, effort: null };
+  const m = ANTIGRAVITY_EFFORT_RE.exec(rawModel);
+  const base = m ? m[1] : rawModel;
+  return { model: base.replace(/^(gemini-.+)-tiered$/, "$1"), effort: m ? m[2] : null };
 }
 
 // Parses Antigravity CLI transcript entries into usage and prompt records
