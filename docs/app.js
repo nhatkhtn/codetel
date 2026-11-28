@@ -4,10 +4,6 @@
 // and renders tiles, a chart, a calendar of your prompts, weekday and
 // hour-of-day charts, and tables.
 
-const { supabaseUrl, supabaseKey } = window.CODETEL_CONFIG;
-const db = window.supabase.createClient(supabaseUrl, supabaseKey);
-
-const TOOL_NAMES = { claude_code: "Claude Code", codex: "Codex", antigravity: "Antigravity", navigator: "NaviGator" };
 // Claude Code is orange, Codex green, Antigravity blue. By model, each tool's
 // models get that tool's color family (oranges for Claude, greens for Codex,
 // blues for Antigravity): four shades each, the rest fold into "Other <tool> models".
@@ -15,7 +11,6 @@ const TOOL_COLORS = { claude_code: "--series-2", codex: "--series-3", antigravit
 const FAMILY = { claude_code: "--claude-", codex: "--codex-", antigravity: "--antigravity-" };
 const FAMILY_SIZE = 4;
 const TOOL_ORDER = { claude_code: 0, codex: 1, antigravity: 2 };
-const PAGE = 1000;
 
 const state = {
   rows: [], // all-time daily rows from usage_daily
@@ -30,8 +25,6 @@ const state = {
   modelSeries: new Map(), // model -> { key, label, color, order }, ranked within the selected range
   charts: {},
 };
-
-const $ = (id) => document.getElementById(id);
 
 function loadPrefs() {
   try {
@@ -82,13 +75,13 @@ const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 async function fetchAll(fn) {
   const to = new Date(Date.now() + 864e5).toISOString();
   const rows = [];
-  for (let from = 0; ; from += PAGE) {
+  for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await db
       .rpc(fn, { p_from: "2000-01-01T00:00:00Z", p_to: to, p_tz: TZ })
-      .range(from, from + PAGE - 1);
+      .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     rows.push(...data);
-    if (data.length < PAGE) break;
+    if (data.length < PAGE_SIZE) break;
   }
   return rows;
 }
@@ -936,34 +929,6 @@ async function load() {
   }
 }
 
-function showSignedIn(session) {
-  $("login").hidden = true;
-  $("dashboard").hidden = false;
-  $("sign-out").hidden = false;
-  $("who").textContent = session.user.email ?? "";
-  load();
-}
-
-function showSignedOut() {
-  $("login").hidden = false;
-  $("dashboard").hidden = true;
-  $("sign-out").hidden = true;
-  $("who").textContent = "";
-}
-
-$("login-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const status = $("login-status");
-  status.textContent = "Sending…";
-  const { error } = await db.auth.signInWithOtp({
-    email: $("email").value.trim(),
-    options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname },
-  });
-  status.textContent = error ? `Could not send the link: ${error.message}` : "Check your email for the sign-in link.";
-});
-
-$("sign-out").addEventListener("click", () => db.auth.signOut());
-
 $("range").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
@@ -1026,13 +991,4 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
 });
 
 loadPrefs();
-let signedIn = false;
-db.auth.onAuthStateChange((_event, session) => {
-  if (session && !signedIn) {
-    signedIn = true;
-    showSignedIn(session);
-  } else if (!session) {
-    signedIn = false;
-    showSignedOut();
-  }
-});
+bindAuth("dashboard", { onSignedIn: load });

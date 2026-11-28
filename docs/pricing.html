@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Model pricing · codetel</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=dev">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"
+    integrity="sha384-dl/4LkSyQ4uEucc48NM6VDZLAjLLq9yMzZ5JLXumBq7Ld33XBof73hseOqPhO89+"
+    crossorigin="anonymous"></script>
+  <script src="config.js?v=dev"></script>
+  <script src="common.js?v=dev" defer></script>
+  <script src="pricing.js?v=dev" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1><img class="logo" src="favicon.svg" alt="" width="24" height="24">codetel</h1>
+    <div class="top-actions">
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="./">Dashboard</a>
+        <a href="pricing.html" aria-current="page">Model pricing</a>
+      </nav>
+      <span id="who" class="muted"></span>
+      <button id="sign-out" class="ghost" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="login" class="card login" hidden>
+      <h2>Sign in</h2>
+      <p class="muted">We’ll email you a sign-in link that opens the dashboard.</p>
+      <form id="login-form">
+        <label for="email">Email</label>
+        <div class="row">
+          <input id="email" type="email" autocomplete="email" required>
+          <button type="submit">Send link</button>
+        </div>
+      </form>
+      <p id="login-status" class="muted" role="status"></p>
+    </section>
+
+    <section class="card" id="pricing" aria-labelledby="pricing-title" hidden>
+      <h2 id="pricing-title">Model pricing</h2>
+      <p class="muted">Rates used for estimates, in USD per million tokens. Codetel uses the reported cost when available.</p>
+      <p id="pricing-status" class="muted" role="status"></p>
+      <div id="pricing-table" hidden>
+        <div class="table-wrap" role="region" aria-labelledby="pricing-title" tabindex="0">
+          <table aria-describedby="pricing-note">
+            <thead>
+              <tr>
+                <th scope="col">Model</th><th scope="col">Tool</th><th scope="col">Prompt size</th>
+                <th scope="col" class="num">Uncached input</th><th scope="col" class="num">Cached input</th>
+                <th scope="col" class="num">Short cache writes</th><th scope="col" class="num">Long cache writes</th>
+                <th scope="col" class="num">Output</th>
+              </tr>
+            </thead>
+            <tbody id="price-rows"></tbody>
+          </table>
+        </div>
+        <p id="pricing-note" class="muted small">Prompt size counts all input tokens, including cache reads and writes. Tool-specific rates take precedence over the default. A dash in long cache writes means estimates use the short rate.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
