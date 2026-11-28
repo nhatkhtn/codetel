@@ -217,7 +217,7 @@ Deno.test("prompt_hourly counts only your prompts", async () => {
   await ingest(db, [], [
     usage({ id: "u1", tool: "claude_code", session_id: "s1", query_source: "repl_main_thread" }),
     usage({ id: "u2", tool: "claude_code", session_id: "scripted", query_source: "sdk" }),
-    usage({ id: "ua", tool: "antigravity", model: "gemini-4-hydrogen-high", session_id: "agy-1" }),
+    usage({ id: "ua", tool: "antigravity", model: "gemini-4-hydrogen", effort: "high", session_id: "agy-1" }),
   ]);
   const r = await db.query<Record<string, string>>(
     `select day::text, hour, tool, prompts::int from public.prompt_hourly('2026-10-01', '2026-10-03', 'America/New_York') order by day, hour, tool`,
@@ -229,6 +229,10 @@ Deno.test("prompt_hourly counts only your prompts", async () => {
     ["2026-10-01", 8, "codex", 1],
     ["2026-10-01", 23, "claude_code", 1],
   ]);
+  const agy = await db.query<{ model: string; effort: string | null }>(
+    `select model, effort from public.usage_events where id = 'ua'`,
+  );
+  assertEquals(agy.rows, [{ model: "gemini-4-hydrogen", effort: "high" }]);
 });
 
 Deno.test("usage_hourly buckets by local day and hour", async () => {
@@ -316,5 +320,5 @@ Deno.test("pricing file loads and has a base row for every model", async () => {
      ))::int as missing, count(*)::int as rows from public.model_pricing p`,
   );
   assertEquals(r.rows[0].missing, 0);
-  assertEquals(r.rows[0].rows, 40);
+  assertEquals(r.rows[0].rows, 41);
 });

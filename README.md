@@ -133,8 +133,11 @@ machine-side hook (installed by `bootstrap-secrets`) posts OTLP/HTTP JSON to
 
 The row ID is `agy:<conversation.id>:<step.index>`. The backfill builds the
 same ID from the transcripts under `~/.gemini/antigravity-cli/brain`, so a step
-reported by both is stored once. The model name carries the reasoning effort
-(`gemini-4-hydrogen-high`); the dashboard groups the efforts of a model.
+reported by both is stored once. For `gemini-*` models, the reasoning effort
+suffix (`gemini-4-hydrogen-high`) is split into `usage_events.effort` at
+ingest/backfill so `usage_events.model` holds the base model. A `-tiered`
+infix (`gemini-4-hydrogen-tiered-high`) is dropped too: it appears to mark
+account-tier routing of the same model, and no separate price is published.
 
 ## Machine setup
 

@@ -18,6 +18,7 @@ export interface UsageEvent {
   occurred_at: string;
   tool: Tool;
   model: string;
+  effort?: string | null;
   session_id: string;
   turn_id: string | null;
   request_id: string | null;
@@ -292,19 +293,31 @@ function antigravityStepId(session: string, a: Attrs): string | null {
   return `agy:${session}:${step}`;
 }
 
+// Antigravity names a Gemini model as <base>[-tiered][-<effort>]. "-tiered"
+// marks the account-tier routing of the same model at the same price, so both
+// suffixes are dropped from the model name; the effort goes to its own column.
+const ANTIGRAVITY_MODEL_RE = /^(gemini-.*?)(?:-tiered)?(?:-(low|medium|high|xhigh))?$/;
+
+function splitAntigravityEffort(rawModel: string): { model: string; effort: string | null } {
+  const m = ANTIGRAVITY_MODEL_RE.exec(rawModel);
+  return m ? { model: m[1], effort: m[2] ?? null } : { model: rawModel, effort: null };
+}
+
 function antigravityUsage(a: Attrs): UsageEvent | null {
   const session = str(a["conversation.id"]);
-  const model = str(a["model"]);
+  const rawModel = str(a["model"]);
   const at = str(a["event.timestamp"]);
-  if (!session || !model || !at) return null;
+  if (!session || !rawModel || !at) return null;
   const id = antigravityStepId(session, a);
   if (!id) return null;
+  const { model, effort } = splitAntigravityEffort(rawModel);
   const cost = a["cost_usd"];
   return {
     id,
     occurred_at: at,
     tool: "antigravity",
     model,
+    effort,
     session_id: session,
     turn_id: null,
     request_id: str(a["request_id"]),
@@ -459,6 +472,7 @@ export function backfillError(row: Json): string | null {
     }
   }
   if (row.reported_cost_usd != null) return "reported_cost_usd must be null for backfill";
+  if (row.effort != null && typeof row.effort !== "string") return "effort must be a string or null";
   if (row.query_source != null && typeof row.query_source !== "string") return "query_source must be a string or null";
   return null;
 }

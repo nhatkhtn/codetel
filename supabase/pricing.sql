@@ -1,5 +1,5 @@
 -- Model prices, USD per million tokens, standard tier.
--- Sources (checked 2026-10-28, Antigravity models checked 2026-11-25):
+-- Sources (checked 2026-10-28, Antigravity models checked 2026-11-28):
 --   https://platform.claude.com/docs/en/about-claude/pricing
 --   https://developers.openai.com/api/docs/pricing
 --   https://ai.google.dev/gemini-api/docs/pricing
@@ -56,13 +56,11 @@ values
   ('gpt-5.6-luna',      '2000-01-01', 272001, 0.40,  0.04,  0.50,   1.00,   1.80),
   ('codex-auto-review', '2000-01-01', 0,      0.00,  0.00,  0.00,   0.00,   0.00),
 
-  ('gemini-4-hydrogen-high',   '2000-01-01', 0, 1.50, 0.075, 0.00, null,  7.50),
-  ('gemini-4-hydrogen-xhigh',  '2000-01-01', 0, 1.50, 0.075, 0.00, null,  7.50),
-  ('gemini-4-hydrogen-medium', '2000-01-01', 0, 1.50, 0.075, 0.00, null,  7.50),
-  ('gemini-4-hydrogen-low',    '2000-01-01', 0, 1.50, 0.075, 0.00, null,  7.50),
-  ('gemini-3.8-flash-high',    '2000-01-01', 0, 0.75, 0.075, 0.00, null,  3.75),
-  ('gemini-3.8-flash-medium',  '2000-01-01', 0, 0.75, 0.075, 0.00, null,  3.75),
-  ('gemini-3.8-flash-low',     '2000-01-01', 0, 0.75, 0.075, 0.00, null,  3.75),
+  ('gemini-4-hydrogen',        '2000-01-01', 0, 1.50, 0.075, 0.00, null,  7.50),
+  ('gemini-4-neon',            '2000-01-01', 0, 3.00, 0.15,  0.00, null, 15.00),
+  ('gemini-4-argon',           '2000-01-01', 0, 4.00, 0.20,  0.00, null, 20.00),
+  ('gemini-4-carbon',          '2000-01-01', 0, 4.00, 0.20,  0.00, null, 20.00),
+  ('gemini-3.8-flash',         '2000-01-01', 0, 0.75, 0.075, 0.00, null,  3.75),
   ('claude-sonnet-4-6',        '2000-01-01', 0, 3.00, 0.30,  3.75, 6.00, 15.00),
   ('claude-opus-4-6-thinking', '2000-01-01', 0, 5.00, 0.50,  6.25, 10.00, 25.00),
   ('gpt-oss-120b-medium',      '2000-01-01', 0, 0.15, 0.075, 0.00, null,  0.60),

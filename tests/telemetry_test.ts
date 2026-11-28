@@ -182,6 +182,9 @@ Deno.test("backfill rows are validated", () => {
   assert(backfillError({ ...ok, id: "" }));
   assertEquals(backfillError({ ...ok, query_source: "sdk" }), null);
   assert(backfillError({ ...ok, query_source: 1 }));
+  assertEquals(backfillError({ ...ok, effort: "high" }), null);
+  assertEquals(backfillError({ ...ok, effort: null }), null);
+  assert(backfillError({ ...ok, effort: 1 }));
 });
 
 Deno.test("backfill prompt rows are validated", () => {
@@ -227,9 +230,9 @@ Deno.test("raw records drop identity, constant resource attributes and scope; us
 Deno.test("antigravity: api_request and user_prompt logs become usage and prompt rows", async () => {
   const parsed = await parseAll(fixture("antigravity_session"));
   assertEquals(parsed.records.length, 3);
-  assertEquals(parsed.usage.map((r) => [r.id, r.tool, r.model, r.input_tokens, r.cached_input_tokens, r.cache_write_tokens, r.output_tokens]), [
-    ["agy:00000000-0000-4000-8000-000000000010:1", "antigravity", "gemini-4-hydrogen-high", 10927, 0, 0, 535],
-    ["agy:00000000-0000-4000-8000-000000000010:4", "antigravity", "gemini-4-hydrogen-high", 3627, 10928, 0, 291],
+  assertEquals(parsed.usage.map((r) => [r.id, r.tool, r.model, r.effort, r.input_tokens, r.cached_input_tokens, r.cache_write_tokens, r.output_tokens]), [
+    ["agy:00000000-0000-4000-8000-000000000010:1", "antigravity", "gemini-4-hydrogen", "high", 10927, 0, 0, 535],
+    ["agy:00000000-0000-4000-8000-000000000010:4", "antigravity", "gemini-4-hydrogen", "high", 3627, 10928, 0, 291],
   ]);
   assertEquals(parsed.prompts, [{
     id: "agy:00000000-0000-4000-8000-000000000010:0",
@@ -240,6 +243,40 @@ Deno.test("antigravity: api_request and user_prompt logs become usage and prompt
     command_name: null,
     originator: "antigravity-cli",
   }]);
+
+  const str = (key: string, v: string) => ({ key, value: { stringValue: v } });
+  const int = (key: string, v: number) => ({ key, value: { intValue: String(v) } });
+  const step = (index: number, model: string) => ({
+    body: { stringValue: "antigravity.api_request" },
+    attributes: [
+      str("event.name", "antigravity.api_request"),
+      str("event.timestamp", "2026-11-28T00:00:00Z"),
+      str("conversation.id", "s-models"),
+      int("step.index", index),
+      str("model", model),
+      int("input_tokens", 10),
+      int("output_tokens", 5),
+    ],
+  });
+  const models = await parseLogs({
+    resourceLogs: [{
+      resource: { attributes: [str("service.name", "antigravity-cli")] },
+      scopeLogs: [{
+        logRecords: [
+          step(1, "gpt-oss-120b-medium"),
+          step(2, "gemini-4-hydrogen-tiered-xhigh"),
+          step(3, "gemini-4-hydrogen-tiered"),
+          step(4, "gemini-4-neon"),
+        ],
+      }],
+    }],
+  });
+  assertEquals(models.usage.map((r) => [r.model, r.effort]), [
+    ["gpt-oss-120b-medium", null],
+    ["gemini-4-hydrogen", "xhigh"],
+    ["gemini-4-hydrogen", null],
+    ["gemini-4-neon", null],
+  ]);
 });
 
 Deno.test("navigator: api_request from the credential proxy becomes a usage row", async () => {

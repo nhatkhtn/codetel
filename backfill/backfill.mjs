@@ -198,6 +198,15 @@ export function antigravitySessionId(file) {
   return idx > 0 ? parts[idx - 1] : null;
 }
 
+// Same split as the ingest function: <base>[-tiered][-<effort>] -> base model
+// plus effort ("-tiered" is account-tier routing of the same model).
+const ANTIGRAVITY_MODEL_RE = /^(gemini-.*?)(?:-tiered)?(?:-(low|medium|high|xhigh))?$/;
+
+function splitAntigravityEffort(rawModel) {
+  const m = ANTIGRAVITY_MODEL_RE.exec(rawModel);
+  return m ? { model: m[1], effort: m[2] ?? null } : { model: rawModel, effort: null };
+}
+
 // Parses Antigravity CLI transcript entries into usage and prompt records
 // paired with their step_index.
 export async function parseAntigravityTranscript(file, sessionId = antigravitySessionId(file)) {
@@ -208,13 +217,15 @@ export async function parseAntigravityTranscript(file, sessionId = antigravitySe
     const step = e?.step_index;
     if (!Number.isSafeInteger(step) || step < 0 || !e?.created_at) continue;
     if (e.type === "PLANNER_RESPONSE" && e.status === "DONE" && e.model) {
+      const { model, effort } = splitAntigravityEffort(e.model);
       usage.push({
         step_index: step,
         row: {
           id: `agy:${sessionId}:${step}`,
           occurred_at: e.created_at,
           tool: "antigravity",
-          model: e.model,
+          model,
+          effort,
           session_id: sessionId,
           turn_id: null,
           request_id: null,
