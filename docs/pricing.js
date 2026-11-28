@@ -34,7 +34,7 @@ function renderPrices(rows) {
     model.textContent = row.model;
     tr.append(model);
 
-    const tool = row.tool == null ? "Any tool (default)" : TOOL_NAMES[row.tool] ?? row.tool;
+    const tool = row.tool == null ? "Any" : TOOL_NAMES[row.tool] ?? row.tool;
     const threshold = Number(row.min_prompt_tokens);
     const promptSize = threshold > 0 ? `≥ ${tokenFormat.format(threshold)} tokens` : "Base";
     for (const value of [tool, promptSize]) {
