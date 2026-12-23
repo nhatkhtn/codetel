@@ -1,5 +1,6 @@
 -- Model prices, USD per million tokens, standard tier.
 -- Sources (checked 2026-10-28, Antigravity models checked 2026-11-28):
+-- GPT-6.3 Astra and Gemini Helium checked 2026-12-23 at the URLs below.
 --   https://platform.claude.com/docs/en/about-claude/pricing
 --   https://developers.openai.com/api/docs/pricing
 --   https://ai.google.dev/gemini-api/docs/pricing
@@ -42,6 +43,7 @@ values
   ('claude-haiku-5-5',  null,        0,      0.10,  0.01,  0.125,  0.20,   0.50),
   ('claude-haiku-5-5',  null,        100001, 0.50,  0.05,  0.625,  1.00,   2.50),
 
+  ('gpt-6.3-astra',     null,        0,      8.00,  0.40, 10.00,  20.00,  40.00),
   ('gpt-6.2-astra',     null,        0,      8.00,  0.40, 10.00,  20.00,  40.00),
   ('gpt-6.2-sol',       null,        0,      2.00,  0.10,  2.50,   5.00,  10.00),
   ('gpt-6.1-sol',       null,        0,      2.00,  0.10,  2.50,   5.00,  10.00),
@@ -54,6 +56,7 @@ values
   ('gpt-5.6-luna',      null,        0,      0.20,  0.02,  0.25,   0.50,   1.20),
   ('codex-auto-review', null,        0,      0.00,  0.00,  0.00,   0.00,   0.00),
 
+  ('gemini-helium',            null,        0, 1.50, 0.075, 0.00, null,  7.50),
   ('gemini-4-hydrogen',        null,        0, 1.50, 0.075, 0.00, null,  7.50),
   ('gemini-4-neon',            null,        0, 3.00, 0.15,  0.00, null, 15.00),
   ('gemini-4-argon',           null,        0, 4.00, 0.20,  0.00, null, 20.00),

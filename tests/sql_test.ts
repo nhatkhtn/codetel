@@ -328,13 +328,17 @@ Deno.test("seeded pricing has base rows and no long-context surcharge for Codex"
      ))::int as missing, count(*)::int as rows from public.model_pricing p`,
   );
   assertEquals(r.rows[0].missing, 0);
-  assertEquals(r.rows[0].rows, 31);
+  assertEquals(r.rows[0].rows, 33);
 
   await ingest(db, [], [
     usage({ id: "astra", model: "gpt-6.2-astra", input_tokens: 273000, cached_input_tokens: 1000 }),
+    usage({ id: "astra63", model: "gpt-6.3-astra", input_tokens: 273000, cached_input_tokens: 1000, cache_write_tokens: 100 }),
+    usage({ id: "helium", tool: "antigravity", model: "gemini-helium" }),
     usage({ id: "sol", model: "gpt-6.2-sol", input_tokens: 273000, cached_input_tokens: 1000 }),
   ]);
   assertAlmostEquals((await cost(db, "astra"))!, 2.1884, 1e-12);
+  assertAlmostEquals((await cost(db, "astra63"))!, 2.1894, 1e-12);
+  assertAlmostEquals((await cost(db, "helium"))!, 0.0024, 1e-12);
   assertAlmostEquals((await cost(db, "sol"))!, 0.5471, 1e-12);
 });
 
