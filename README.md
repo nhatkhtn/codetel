@@ -21,7 +21,7 @@ Antigravity CLI, a `Stop` hook) is configured to send to the Edge Function by
 
 | Path | What |
 | --- | --- |
-| `supabase/migrations/` | Schema, cost view, `usage_daily()` and `usage_hourly()` RPCs, `private.ingest()`, RLS, raw-record cleanup job |
+| `supabase/migrations/` | Schema, cost view, `dashboard_usage()` and `dashboard_prompts()` RPCs, `private.ingest()`, RLS, raw-record cleanup job |
 | `supabase/functions/ingest/` | Edge Function: auth, routing, gzip, DB write |
 | `supabase/functions/archive/` | Edge Function: nightly export of raw records to Storage, 180-day expiry |
 | `supabase/functions/_shared/telemetry.ts` | OTLP parsing, usage and prompt normalization (pure) |
@@ -228,6 +228,10 @@ Migrations and `supabase/pricing.sql` are applied through the Management API
 (`/v1/projects/{ref}/database/migrations` and `/database/query`); no database
 password is needed. The API records its own version timestamp for each
 migration; rename the local file to match.
+
+Apply the dashboard migration before deploying the new client. It keeps the
+older RPCs available for cached clients. The new RPCs return full-history JSON
+so each aggregation runs once, even above the API row limit.
 
 The dashboard deploys on every push that touches `docs/`
 (`.github/workflows/pages.yml`). Asset links in `docs/index.html` carry

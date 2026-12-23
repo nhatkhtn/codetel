@@ -1,6 +1,5 @@
-// codetel dashboard: signs in with an email link, loads daily usage through
-// the usage_daily and usage_hourly RPCs, hourly prompt counts through
-// prompt_hourly, and the latest rows of usage_with_cost (all RLS-protected),
+// codetel dashboard: signs in with an email link, loads dashboard_usage,
+// dashboard_prompts and the latest rows of usage_with_cost (all RLS-protected),
 // and renders tiles, a chart, a calendar of your prompts, weekday and
 // hour-of-day charts, and tables.
 
@@ -13,10 +12,10 @@ const FAMILY_SIZE = 4;
 const TOOL_ORDER = { claude_code: 0, codex: 1, antigravity: 2 };
 
 const state = {
-  rows: [], // all-time daily rows from usage_daily
-  hourly: [], // all-time (day, hour) rows from usage_hourly
+  rows: [], // all-time daily rows from dashboard_usage
+  hourly: [], // all-time (day, hour) rows from dashboard_usage
   latest: [], // the 10 most recent requests
-  prompts: [], // all-time (day, hour, tool) counts of your prompts from prompt_hourly
+  prompts: [], // all-time (day, hour, tool) counts of your prompts from dashboard_prompts
   calOpen: false, // calendar's weekday and hour-of-day breakdown shown
   days: 30,
   group: "tool",
@@ -72,22 +71,14 @@ function cssVar(name) {
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-async function fetchAll(fn) {
-  const to = new Date(Date.now() + 864e5).toISOString();
-  const rows = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await db
-      .rpc(fn, { p_from: "2000-01-01T00:00:00Z", p_to: to, p_tz: TZ })
-      .range(from, from + PAGE_SIZE - 1);
-    if (error) throw error;
-    rows.push(...data);
-    if (data.length < PAGE_SIZE) break;
-  }
-  return rows;
+async function fetchHistory(fn, params) {
+  const { data, error } = await db.rpc(fn, params);
+  if (error) throw error;
+  return data;
 }
 
-async function fetchRows() {
-  return (await fetchAll("usage_daily")).map((r) => ({
+function parseRows(rows) {
+  return rows.map((r) => ({
     day: r.day,
     tool: r.tool,
     model: r.model,
@@ -106,8 +97,8 @@ async function fetchRows() {
   }));
 }
 
-async function fetchPrompts() {
-  return (await fetchAll("prompt_hourly")).map((r) => ({
+function parsePrompts(rows) {
+  return rows.map((r) => ({
     day: r.day,
     hour: Number(r.hour),
     tool: r.tool,
@@ -115,8 +106,8 @@ async function fetchPrompts() {
   }));
 }
 
-async function fetchHourly() {
-  return (await fetchAll("usage_hourly")).map((r) => ({
+function parseHourly(rows) {
+  return rows.map((r) => ({
     day: r.day,
     hour: Number(r.hour),
     requests: Number(r.requests),
@@ -920,9 +911,22 @@ function renderLatest() {
 async function load() {
   $("status").textContent = "Loading…";
   try {
-    [state.rows, state.hourly, state.latest, state.prompts] = await Promise.all([
-      fetchRows(), fetchHourly(), fetchLatest(), fetchPrompts(),
+    const params = {
+      p_from: "2000-01-01T00:00:00Z",
+      p_to: new Date(Date.now() + 864e5).toISOString(),
+      p_tz: TZ,
+    };
+    const [usage, prompts, latest] = await Promise.all([
+      fetchHistory("dashboard_usage", params),
+      fetchHistory("dashboard_prompts", params),
+      fetchLatest(),
     ]);
+    Object.assign(state, {
+      rows: parseRows(usage.daily),
+      hourly: parseHourly(usage.hourly),
+      prompts: parsePrompts(prompts),
+      latest,
+    });
     render();
   } catch (e) {
     $("status").textContent = `Could not load usage: ${e.message ?? e}`;

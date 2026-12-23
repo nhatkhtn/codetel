@@ -281,7 +281,7 @@ Deno.test("raw records older than 30 days are pruned; usage rows are kept", asyn
 Deno.test("only listed dashboard users can read; nobody else can write", async () => {
   const db = await setup();
   await ingest(db, [{ id: "log:a", occurred_at: null, name: "x", payload: {} }], [usage({})]);
-  await ingestPrompts(db, [{ id: "p", occurred_at: "2026-10-01T12:00:00Z", tool: "codex", session_id: "s", prompt_length: 1 }]);
+  await ingestPrompts(db, [{ id: "p", occurred_at: "2026-10-01T12:00:00Z", tool: "codex", originator: "codex-tui", session_id: "s", prompt_length: 1 }]);
   const countAs = async (role: string, sub: string, table: string) => {
     await db.exec(`set role ${role}; set request.jwt.claim.sub = '${sub}';`);
     try {
@@ -336,4 +336,39 @@ Deno.test("seeded pricing has base rows and no long-context surcharge for Codex"
   ]);
   assertAlmostEquals((await cost(db, "astra"))!, 2.1884, 1e-12);
   assertAlmostEquals((await cost(db, "sol"))!, 0.5471, 1e-12);
+});
+
+Deno.test("dashboard JSON preserves full local-time series and RLS above the API row cap", async () => {
+  const db = await setup();
+  await ingest(db, [], [
+    usage({ reported_cost_usd: 0.03 }),
+    usage({ id: "u2", model: "unknown" }),
+    usage({ id: "u3", occurred_at: "2026-10-01T01:00:00Z", input_tokens: 270001 }),
+    usage({ id: "u4", tool: "antigravity", model: "gpt-oss-120b", cache_write_tokens: 50, cache_write_1h_tokens: 50 }),
+    usage({ id: "u5", model: "gpt-oss-120b" }),
+    usage({ id: "u6", input_tokens: 270000 }),
+  ]);
+  await db.exec(`
+    insert into public.prompt_events (id, occurred_at, tool, session_id, prompt_length, originator)
+    select i::text, '2026-09-01'::date + i * interval '1 hour', 'codex', 's', 1, 'codex-tui'
+    from generate_series(1, 1001) i;
+    set role authenticated;
+    set request.jwt.claim.sub = '${OWNER}';
+  `);
+  const args = "'2026-09-01', '2026-11-01', 'America/New_York'";
+  const result = await db.query(`
+    select dashboard_usage(${args}) = jsonb_build_object(
+      'daily', (select jsonb_agg(d order by day, tool, model) from usage_daily(${args}) d),
+      'hourly', (select jsonb_agg(h order by day, hour) from usage_hourly(${args}) h)
+    ) as matches, jsonb_array_length(dashboard_prompts(${args})) as prompts
+  `);
+  assertEquals(result.rows, [{ matches: true, prompts: 1001 }]);
+  await db.exec(`set request.jwt.claim.sub = '${STRANGER}'`);
+  const empty = await db.query(`select dashboard_usage(${args}) as usage, dashboard_prompts(${args}) as prompts`);
+  assertEquals(empty.rows, [{ usage: { daily: [], hourly: [] }, prompts: [] }]);
+  await db.exec("reset role; set role anon");
+  for (const fn of ["dashboard_usage", "dashboard_prompts"]) {
+    await assertRejects(() => db.query(`select ${fn}(${args})`), Error, "permission denied");
+  }
+  await db.close();
 });
